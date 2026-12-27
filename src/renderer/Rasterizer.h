@@ -278,21 +278,15 @@ private:
 			bool e10_0 = eqn.e0.test(e10.ev0), e10_1 = eqn.e1.test(e10.ev1), e10_2 = eqn.e2.test(e10.ev2), e10_all = e10_0 && e10_1 && e10_2;
 			bool e11_0 = eqn.e0.test(e11.ev0), e11_1 = eqn.e1.test(e11.ev1), e11_2 = eqn.e2.test(e11.ev2), e11_all = e11_0 && e11_1 && e11_2;
 
-			int result = e00_all + e01_all + e10_all + e11_all;
+			// Reject blocks where all four corners are outside at least one edge.
+			bool outsideE0 = !e00_0 && !e01_0 && !e10_0 && !e11_0;
+			bool outsideE1 = !e00_1 && !e01_1 && !e10_1 && !e11_1;
+			bool outsideE2 = !e00_2 && !e01_2 && !e10_2 && !e11_2;
 
-			// Potentially all out.
-			if (result == 0)
-			{
-				// Test for special case.
-				bool e00Same = e00_0 == e00_1 == e00_2;
-				bool e01Same = e01_0 == e01_1 == e01_2;
-				bool e10Same = e10_0 == e10_1 == e10_2;
-				bool e11Same = e11_0 == e11_1 == e11_2;
+			if (outsideE0 || outsideE1 || outsideE2)
+				continue;
 
-				if (!e00Same || !e01Same || !e10Same || !e11Same)
-					PixelShader::template drawBlock<true>(eqn, x, y);
-			}
-			else if (result == 4)
+			if (e00_all && e01_all && e10_all && e11_all)
 			{
 				// Fully Covered.
 				PixelShader::template drawBlock<false>(eqn, x, y);

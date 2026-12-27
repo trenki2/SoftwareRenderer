@@ -26,3 +26,6 @@ target_link_libraries(Box renderer ${SDL2_LIBRARIES} ${SDL2_IMAGE_LIBRARIES})
 
 add_executable(Benchmark Benchmark.cpp Random.cpp Random.h)
 target_link_libraries(Benchmark renderer)
+
+add_executable(BlockRasterizerTest BlockRasterizerTest.cpp)
+target_link_libraries(BlockRasterizerTest renderer)
