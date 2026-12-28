@@ -29,3 +29,6 @@ target_link_libraries(Benchmark renderer)
 
 add_executable(BlockRasterizerTest BlockRasterizerTest.cpp)
 target_link_libraries(BlockRasterizerTest renderer)
+
+add_executable(SpanRasterizerTest SpanRasterizerTest.cpp)
+target_link_libraries(SpanRasterizerTest renderer)

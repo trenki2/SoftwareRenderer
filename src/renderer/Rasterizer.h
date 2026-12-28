@@ -27,6 +27,7 @@ SOFTWARE.
 /** @file */ 
 
 #include <algorithm>
+#include <cmath>
 
 #include "IRasterizer.h"
 #include "EdgeEquation.h"
@@ -351,6 +352,33 @@ private:
 		}
 	}
 
+	static bool insideAllEdges(const TriangleEquations &eqn, float xf, float yf)
+	{
+		return eqn.e0.test(xf, yf) && eqn.e1.test(xf, yf) && eqn.e2.test(xf, yf);
+	}
+
+	template <class PixelShader>
+	void drawAlignedSpan(const TriangleEquations &eqn, int xl, int xr, int y) const
+	{
+		// Align the half-open span [xl, xr) with the per-pixel tie rule
+		// (EdgeEquation::test: v > 0 || (v == 0 && tie)) so that RasterMode::Span
+		// matches RasterMode::Block and the per-pixel reference exactly:
+		//   - extend left when the pixel before xl passes the rule (center
+		//     exactly on the left edge with tie=true),
+		//   - drop the last pixel when it fails the rule (center exactly on
+		//     the right edge with tie=false),
+		//   - extend right when the pixel at xr passes the rule.
+		// Adjustments are clamped to the scissor rect (m_maxX is exclusive).
+		const float yf = y + 0.5f;
+		if (xl > m_minX && insideAllEdges(eqn, xl - 0.5f, yf))
+			--xl;
+		if (xl < xr && !insideAllEdges(eqn, xr - 0.5f, yf))
+			--xr;
+		if (xr < m_maxX && insideAllEdges(eqn, xr + 0.5f, yf))
+			++xr;
+		PixelShader::drawSpan(eqn, xl, y, xr);
+	}
+
 	template <class PixelShader>
 	void drawBottomFlatTriangle(const TriangleEquations &eqn, const RasterizerVertex &v0, const RasterizerVertex &v1, const RasterizerVertex &v2) const
 	{
@@ -371,7 +399,7 @@ private:
 			int xl = std::max(m_minX, (int)curx1);
 			int xr = std::min(m_maxX, (int)curx2);
 
-			PixelShader::drawSpan(eqn, xl, scanlineY, xr);
+			drawAlignedSpan<PixelShader>(eqn, xl, xr, scanlineY);
 			
 			// curx1 += invslope1;
 			// curx2 += invslope2;
@@ -388,7 +416,7 @@ private:
 		// float curx2 = v2.x;
 
 		#pragma omp parallel for
-		for (int scanlineY = int(v2.y - 0.5f); scanlineY > int(v0.y - 0.5f); scanlineY--)
+		for (int scanlineY = (int)std::floor(v2.y - 0.5f); scanlineY > (int)std::floor(v0.y - 0.5f); scanlineY--)
 		{
 			float dy = (scanlineY - v2.y) + 0.5f;
 			float curx1 = v2.x + invslope1 * dy + 0.5f;
@@ -398,7 +426,7 @@ private:
 			int xl = std::max(m_minX, (int)curx1);
 			int xr = std::min(m_maxX, (int)curx2);
 
-			PixelShader::drawSpan(eqn, xl, scanlineY, xr);
+			drawAlignedSpan<PixelShader>(eqn, xl, xr, scanlineY);
 			// curx1 -= invslope1;
 			// curx2 -= invslope2;
 		}
