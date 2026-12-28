@@ -24,6 +24,7 @@ SOFTWARE.
 
 #include "Rasterizer.h"
 
+#include <atomic>
 #include <cstdio>
 #include <cstdint>
 #include <vector>
@@ -62,10 +63,10 @@ bool isAllCornersInside(const TriangleEquations &eqn, int x, int y)
 
 struct TrackingPixelShader : public PixelShaderBase<TrackingPixelShader> {
 	static std::vector<uint8_t> framebuffer;
-	static int fullBlockCalls;
-	static int partialBlockCalls;
-	static int cornerRejectedDispatched;
-	static int badFullBlockCalls;
+	static std::atomic<int> fullBlockCalls;
+	static std::atomic<int> partialBlockCalls;
+	static std::atomic<int> cornerRejectedDispatched;
+	static std::atomic<int> badFullBlockCalls;
 
 	static void reset()
 	{
@@ -100,10 +101,10 @@ struct TrackingPixelShader : public PixelShaderBase<TrackingPixelShader> {
 };
 
 std::vector<uint8_t> TrackingPixelShader::framebuffer;
-int TrackingPixelShader::fullBlockCalls = 0;
-int TrackingPixelShader::partialBlockCalls = 0;
-int TrackingPixelShader::cornerRejectedDispatched = 0;
-int TrackingPixelShader::badFullBlockCalls = 0;
+std::atomic<int> TrackingPixelShader::fullBlockCalls = 0;
+std::atomic<int> TrackingPixelShader::partialBlockCalls = 0;
+std::atomic<int> TrackingPixelShader::cornerRejectedDispatched = 0;
+std::atomic<int> TrackingPixelShader::badFullBlockCalls = 0;
 
 RasterizerVertex makeVertex(float x, float y)
 {
@@ -187,8 +188,8 @@ bool checkCase(
 	if (diffCount != 0 || TrackingPixelShader::cornerRejectedDispatched != 0 || TrackingPixelShader::badFullBlockCalls != 0) {
 		std::printf("FAIL [%s]: refPixels=%d blockPixels=%d diff=%d rejectedDispatched=%d badFull=%d\n",
 			name, refCount, gotCount, diffCount,
-			TrackingPixelShader::cornerRejectedDispatched,
-			TrackingPixelShader::badFullBlockCalls);
+			TrackingPixelShader::cornerRejectedDispatched.load(),
+			TrackingPixelShader::badFullBlockCalls.load());
 		return false;
 	}
 	return true;
